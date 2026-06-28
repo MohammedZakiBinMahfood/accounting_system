@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+import 'package:data_table_2/data_table_2.dart';
+
+class AppTable<T> extends StatelessWidget {
+  final List<DataColumn> columns;
+  final List<DataRow> rows;
+  final bool isLoading;
+  final Widget? emptyState;
+  final double minWidth;
+
+  const AppTable({
+    super.key,
+    required this.columns,
+    required this.rows,
+    this.isLoading = false,
+    this.emptyState,
+    this.minWidth = 600,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (rows.isEmpty && emptyState != null) {
+      return emptyState!;
+    }
+
+    return DataTable2(
+      columnSpacing: 12,
+      horizontalMargin: 12,
+      minWidth: minWidth,
+      columns: columns,
+      rows: rows,
+      empty: emptyState,
+    );
+  }
+}
