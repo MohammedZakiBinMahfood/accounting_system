@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/services/base_repository.dart';
 import '../../../../core/services/result.dart';
+import '../../../../core/services/audit_logger.dart';
 import '../models/company_setting.dart';
 
 class CompanySettingRepository extends BaseRepository {
@@ -10,8 +11,20 @@ class CompanySettingRepository extends BaseRepository {
 
   Future<Result<CompanySetting>> update(CompanySetting item) async {
     return execute(() async {
+      final oldResponse = await _client.from('company_settings').select().eq('id', item.id).single();
       final response = await _client.from('company_settings').update(item.toUpdatePayload()).eq('id', item.id).select().single();
-      return CompanySetting.fromMap(response);
+      final updated = CompanySetting.fromMap(response);
+
+      AuditLogger.log(
+        action: 'UPDATE_SETTINGS',
+        entity: 'CompanySettings',
+        entityId: updated.id.toString(),
+        description: 'تحديث إعدادات الشركة',
+        oldData: oldResponse,
+        newData: response,
+      );
+
+      return updated;
     });
   }
 

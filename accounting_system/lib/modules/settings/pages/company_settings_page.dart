@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/validators/validators.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/loading_view.dart';
 import '../../../../core/widgets/page_header.dart';
 import '../../../../core/widgets/primary_button.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/services/snackbar_service.dart';
+import '../../../../core/widgets/app_error_widget.dart';
+import '../../../../core/widgets/skeleton_loader.dart';
 import '../models/company_setting.dart';
 import '../provider/company_setting_provider.dart';
 
@@ -136,7 +138,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
       });
       
       if (url == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل رفع الصورة'), backgroundColor: Colors.red));
+        AppSnackbar.showError(context, 'فشل رفع الصورة');
       }
     } catch (e) {
       if (mounted) {
@@ -144,7 +146,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           if (isHeader) _isUploadingHeader = false;
           else _isUploadingFooter = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e'), backgroundColor: Colors.red));
+        AppSnackbar.showError(context, 'خطأ: $e');
       }
     }
   }
@@ -184,9 +186,9 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     if (mounted) {
       final state = ref.read(companySettingProvider);
       if (state.hasError) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error.toString()), backgroundColor: Colors.red));
+        AppSnackbar.showError(context, state.error.toString());
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الإعدادات بنجاح'), backgroundColor: Colors.green));
+        AppSnackbar.showSuccess(context, 'تم حفظ الإعدادات بنجاح');
       }
     }
   }
@@ -210,8 +212,16 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           ),
           Expanded(
             child: settingsAsync.when(
-        loading: () => const LoadingView(),
-        error: (e, st) => Center(child: Text('خطأ: \$e')),
+        loading: () => ListView.separated(
+          padding: const EdgeInsets.all(24),
+          itemCount: 10,
+          separatorBuilder: (_, __) => const SizedBox(height: 16),
+          itemBuilder: (_, __) => const SkeletonLoader(width: double.infinity, height: 48),
+        ),
+        error: (e, st) => AppErrorWidget(
+          message: e.toString(),
+          onRetry: () => ref.invalidate(companySettingProvider),
+        ),
         data: (setting) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _populateForm(setting);
@@ -221,6 +231,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             padding: const EdgeInsets.all(24.0),
             child: Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

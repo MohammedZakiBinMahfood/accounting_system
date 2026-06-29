@@ -4,6 +4,7 @@ import '../../../core/validators/validators.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/services/snackbar_service.dart';
 import '../models/customer.dart';
 import '../provider/customer_provider.dart';
 
@@ -34,10 +35,12 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
     super.dispose();
   }
 
+  bool _isLoading = false;
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    ref.read(isCustomerLoadingProvider.notifier).set(true);
+    setState(() => _isLoading = true);
     final repository = ref.read(customerRepositoryProvider);
     final selectedCustomer = ref.read(selectedCustomerProvider);
 
@@ -61,27 +64,28 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
       ref.invalidate(customersListProvider);
       if (mounted) {
         Navigator.of(context).pop();
+        AppSnackbar.showSuccess(context, 'تم حفظ العميل بنجاح');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ في حفظ العميل: $e')),
-        );
+        AppSnackbar.showError(context, 'خطأ في حفظ العميل: $e');
       }
     } finally {
-      ref.read(isCustomerLoadingProvider.notifier).set(false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = ref.watch(isCustomerLoadingProvider);
     final isEdit = ref.watch(selectedCustomerProvider) != null;
 
     return AlertDialog(
       title: Text(isEdit ? 'تعديل العميل' : 'إضافة عميل'),
       content: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -90,14 +94,15 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
                 controller: _nameController,
                 labelText: 'الاسم',
                 validator: Validators.required,
-                readOnly: isLoading,
+                readOnly: _isLoading,
+                autofocus: true,
               ),
               const SizedBox(height: 16),
               AppTextField(
                 controller: _phoneController,
                 labelText: 'رقم الجوال',
                 validator: Validators.phone,
-                readOnly: isLoading,
+                readOnly: _isLoading,
                 isNumber: true,
               ),
             ],
@@ -106,13 +111,13 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
       ),
       actions: [
         SecondaryButton(
-          onPressed: isLoading ? null : () => Navigator.of(context).pop(),
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
           label: 'إلغاء',
         ),
         PrimaryButton(
           onPressed: _save,
           label: 'حفظ',
-          isLoading: isLoading,
+          isLoading: _isLoading,
         ),
       ],
     );

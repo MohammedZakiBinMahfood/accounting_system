@@ -8,6 +8,7 @@ import '../provider/report_provider.dart';
 import '../../customers/provider/customer_provider.dart';
 import '../../settings/provider/company_setting_provider.dart';
 import '../../../core/services/pdf/pdf_service.dart';
+import '../../../core/services/excel/excel_service.dart';
 
 class CustomerStatementPage extends ConsumerWidget {
   const CustomerStatementPage({super.key});
@@ -106,6 +107,20 @@ class _PdfActionsHeader extends ConsumerWidget {
                         startDate: startDate,
                         endDate: endDate,
                       ),
+                    );
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.table_chart, color: Colors.green),
+                  tooltip: 'تصدير إكسل',
+                  onPressed: () {
+                    final customer = customersAsync.value!.customers.firstWhere((c) => c.id == selectedCustomerId);
+                    ExcelService.exportCustomerStatement(
+                      data: statementAsync.value!,
+                      customer: customer,
+                      settings: settingsAsync.value!,
+                      startDate: startDate,
+                      endDate: endDate,
                     );
                   },
                 ),

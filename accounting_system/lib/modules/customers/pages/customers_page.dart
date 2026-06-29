@@ -7,6 +7,7 @@ import '../provider/customer_provider.dart';
 import '../widgets/customer_search.dart';
 import '../widgets/customer_table.dart';
 import 'customer_form_dialog.dart';
+import '../../../core/services/excel/excel_service.dart';
 
 class CustomersPage extends ConsumerWidget {
   const CustomersPage({super.key});
@@ -37,13 +38,29 @@ class CustomersPage extends ConsumerWidget {
           children: [
             PageHeader(
               title: 'العملاء',
-              actionButton: !isSmallScreen
-                  ? PrimaryButton(
+              actionButton: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final state = ref.read(customersListProvider).value;
+                      if (state != null) {
+                        ExcelService.exportCustomers(state.customers);
+                      }
+                    },
+                    icon: const Icon(Icons.table_chart, color: Colors.green),
+                    label: const Text('تصدير إكسل', style: TextStyle(color: Colors.green)),
+                  ),
+                  if (!isSmallScreen) ...[
+                    const SizedBox(width: 8),
+                    PrimaryButton(
                       onPressed: () => _showAddDialog(context, ref),
                       icon: Icons.add,
                       label: 'إضافة عميل',
-                    )
-                  : null,
+                    ),
+                  ],
+                ],
+              ),
             ),
             const CustomerSearch(),
             const SizedBox(height: 16),

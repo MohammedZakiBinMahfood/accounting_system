@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../auth/provider/auth_provider.dart';
+import '../../../../app/theme.dart';
 
 class TopBar extends ConsumerWidget implements PreferredSizeWidget {
   const TopBar({super.key});
@@ -24,8 +25,11 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.dark_mode_outlined),
-          onPressed: () {},
+          icon: Icon(ref.watch(themeModeProvider) == ThemeMode.light ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+          onPressed: () {
+            final currentMode = ref.read(themeModeProvider);
+            ref.read(themeModeProvider.notifier).state = currentMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+          },
           tooltip: 'تغيير المظهر',
         ),
         IconButton(

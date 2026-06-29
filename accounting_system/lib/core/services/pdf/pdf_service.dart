@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 
 import 'statement_pdf_generator.dart';
 import 'report_theme.dart';
+import '../audit_logger.dart';
 
 class PdfService {
   PdfService._();
@@ -37,7 +38,7 @@ class PdfService {
       debugPrint('Failed to load PDF images: $e');
     }
 
-    return await StatementPdfGenerator.generate(
+    final pdf = await StatementPdfGenerator.generate(
       data: data,
       customer: customer,
       settings: settings,
@@ -46,6 +47,15 @@ class PdfService {
       headerImage: headerImage,
       footerImage: footerImage,
     );
+    
+    AuditLogger.log(
+      action: 'EXPORT_PDF',
+      entity: 'Statement',
+      entityId: customer.id.toString(),
+      description: 'تصدير كشف حساب PDF للعميل: ${customer.name}',
+    );
+    
+    return pdf;
   }
 
   static Future<void> preview(String filename, Future<Uint8List> Function() buildPdf) async {

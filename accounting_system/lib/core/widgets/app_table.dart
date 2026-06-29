@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:data_table_2/data_table_2.dart';
+import 'skeleton_loader.dart';
 
 class AppTable<T> extends StatelessWidget {
   final List<DataColumn> columns;
@@ -20,7 +21,7 @@ class AppTable<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return TableSkeleton(columns: columns.length, rows: 5);
     }
 
     if (rows.isEmpty && emptyState != null) {

@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
   final bool isMultiline;
   final int? maxLines;
   final bool obscureText;
+  final bool autofocus;
 
   const AppTextField({
     super.key,
@@ -27,6 +28,7 @@ class AppTextField extends StatelessWidget {
     this.isMultiline = false,
     this.maxLines,
     this.obscureText = false,
+    this.autofocus = false,
   });
 
   @override
@@ -36,6 +38,7 @@ class AppTextField extends StatelessWidget {
       validator: validator,
       readOnly: readOnly,
       obscureText: obscureText,
+      autofocus: autofocus,
       keyboardType: isNumber
           ? const TextInputType.numberWithOptions(decimal: true)
           : (isMultiline ? TextInputType.multiline : TextInputType.text),

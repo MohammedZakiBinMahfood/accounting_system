@@ -8,7 +8,12 @@ class CustomerSearch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final initialQuery = ref.watch(customerSearchQueryProvider);
+    final isLoading = ref.watch(customersListProvider).isLoading;
+
     return SearchField(
+      initialValue: initialQuery,
+      isLoading: isLoading,
       hintText: 'البحث عن العملاء...',
       onChanged: (query) {
         ref.read(customerCurrentPageProvider.notifier).set(1);

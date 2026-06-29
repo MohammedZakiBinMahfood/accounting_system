@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_view.dart';
-import '../../../core/widgets/loading_view.dart';
 import '../../../core/widgets/pagination_footer.dart';
+import '../../../core/widgets/app_error_widget.dart';
+import '../../../core/widgets/skeleton_loader.dart';
+import '../../../core/services/snackbar_service.dart';
 import '../models/transaction.dart';
 import '../provider/transaction_provider.dart';
 import '../pages/transaction_form_dialog.dart';
@@ -34,11 +36,12 @@ class TransactionTable extends ConsumerWidget {
         final result = await ref.read(transactionRepositoryProvider).delete(transaction.id);
         if (result.isFailure) throw Exception(result.failure?.message);
         ref.invalidate(transactionsListProvider);
+        if (context.mounted) {
+          AppSnackbar.showSuccess(context, 'تم حذف المعاملة بنجاح');
+        }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('خطأ في حذف المعاملة: $e')),
-          );
+          AppSnackbar.showError(context, 'خطأ في حذف المعاملة: $e');
         }
       }
     }
@@ -108,16 +111,27 @@ class TransactionTable extends ConsumerWidget {
                     ],
                   );
                 }).toList(),
-                emptyState: const EmptyView(
+                emptyState: EmptyView(
                   title: 'لا يوجد معاملات',
-                  description: 'حاول تغيير كلمات البحث أو الفلاتر.',
-                  icon: Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey),
+                  description: 'لم يتم العثور على أي معاملات. جرب تغيير فلاتر البحث.',
+                  icon: const Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey),
+                  actionButton: ElevatedButton.icon(
+                    onPressed: () {
+                      ref.read(selectedTransactionProvider.notifier).set(null);
+                      showDialog(
+                        context: context,
+                        builder: (context) => const TransactionFormDialog(),
+                      );
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة معاملة جديدة'),
+                  ),
                 ),
               ),
             ),
             PaginationFooter(
               currentPage: state.currentPage,
-              totalPages: state.totalPages,
+              totalItems: state.totalCount,
               rowsPerPage: state.limit,
               onPageChanged: (page) {
                 ref.read(transactionCurrentPageProvider.notifier).set(page);
@@ -126,8 +140,11 @@ class TransactionTable extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const LoadingView(),
-      error: (error, stack) => Center(child: Text('Error: $error')),
+      loading: () => const TableSkeleton(rows: 6, columns: 7),
+      error: (error, stack) => AppErrorWidget(
+        message: error.toString(),
+        onRetry: () => ref.invalidate(transactionsListProvider),
+      ),
     );
   }
 }

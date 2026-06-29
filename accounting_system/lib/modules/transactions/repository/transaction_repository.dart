@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/repositories/repository.dart';
 import '../../../../core/services/base_repository.dart';
 import '../../../../core/services/result.dart';
+import '../../../../core/services/audit_logger.dart';
 import '../models/transaction.dart';
 
 class TransactionRepository extends BaseRepository implements Repository<Transaction, int> {
@@ -29,22 +30,53 @@ class TransactionRepository extends BaseRepository implements Repository<Transac
   Future<Result<Transaction>> create(Transaction item) async {
     return execute(() async {
       final response = await _client.from('transactions').insert(item.toInsertPayload()).select().single();
-      return Transaction.fromMap(response);
+      final created = Transaction.fromMap(response);
+
+      AuditLogger.log(
+        action: 'CREATE',
+        entity: 'Transaction',
+        entityId: created.id.toString(),
+        description: 'إضافة معاملة للعميل #${created.customerId}: ${created.details}',
+        newData: response,
+      );
+
+      return created;
     });
   }
 
   @override
   Future<Result<Transaction>> update(Transaction item) async {
     return execute(() async {
+      final oldResponse = await _client.from('transactions').select().eq('id', item.id).single();
       final response = await _client.from('transactions').update(item.toUpdatePayload()).eq('id', item.id).select().single();
-      return Transaction.fromMap(response);
+      final updated = Transaction.fromMap(response);
+
+      AuditLogger.log(
+        action: 'UPDATE',
+        entity: 'Transaction',
+        entityId: updated.id.toString(),
+        description: 'تعديل معاملة العميل #${updated.customerId}: ${updated.details}',
+        oldData: oldResponse,
+        newData: response,
+      );
+
+      return updated;
     });
   }
 
   @override
   Future<Result<void>> delete(int id) async {
     return execute(() async {
+      final oldResponse = await _client.from('transactions').select().eq('id', id).single();
       await _client.from('transactions').delete().eq('id', id);
+
+      AuditLogger.log(
+        action: 'DELETE',
+        entity: 'Transaction',
+        entityId: id.toString(),
+        description: 'حذف معاملة للعميل #${oldResponse['customer_id']}: ${oldResponse['details']}',
+        oldData: oldResponse,
+      );
     });
   }
 

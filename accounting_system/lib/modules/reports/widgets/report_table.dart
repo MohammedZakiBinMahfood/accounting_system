@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/empty_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/app_error_widget.dart';
+import '../../../core/widgets/skeleton_loader.dart';
 import '../provider/report_provider.dart';
 
 class ReportTable extends ConsumerWidget {
@@ -95,8 +96,17 @@ class ReportTable extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const LoadingView(),
-      error: (e, s) => Center(child: Text('خطأ في تحميل كشف الحساب: $e')),
+      loading: () => Column(
+        children: [
+          const CardSkeleton(count: 4),
+          const SizedBox(height: 16),
+          const Expanded(child: TableSkeleton(rows: 6, columns: 5)),
+        ],
+      ),
+      error: (e, s) => AppErrorWidget(
+        message: e.toString(),
+        onRetry: () => ref.invalidate(customerStatementProvider),
+      ),
     );
   }
 

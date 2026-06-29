@@ -4,6 +4,7 @@ import '../../../core/validators/validators.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/services/snackbar_service.dart';
 import '../models/transaction.dart';
 import '../provider/transaction_provider.dart';
 import '../../customers/provider/customer_provider.dart';
@@ -38,8 +39,9 @@ class TransactionFormDialog extends ConsumerStatefulWidget {
 
 class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  
-  late final TextEditingController _amountController;
+  late final TextEditingController _priceController;
+  late final TextEditingController _quantityController;
+  late final TextEditingController _totalController;
   late final TextEditingController _descriptionController;
 
   @override
@@ -48,7 +50,9 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
     final selectedTransaction = ref.read(selectedTransactionProvider);
     
     if (selectedTransaction != null) {
-      _amountController = TextEditingController(text: selectedTransaction.total.abs().toString());
+      _priceController = TextEditingController(text: selectedTransaction.price.toString());
+      _quantityController = TextEditingController(text: selectedTransaction.quantity?.toString() ?? '1');
+      _totalController = TextEditingController(text: selectedTransaction.total.abs().toString());
       _descriptionController = TextEditingController(text: selectedTransaction.details);
       
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -57,37 +61,57 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
         ref.read(formDateProvider.notifier).set(selectedTransaction.transactionDate);
       });
     } else {
-      _amountController = TextEditingController();
+      _priceController = TextEditingController();
+      _quantityController = TextEditingController(text: '1');
+      _totalController = TextEditingController();
       _descriptionController = TextEditingController();
+    }
+
+    _priceController.addListener(_calculateTotal);
+    _quantityController.addListener(_calculateTotal);
+  }
+
+  void _calculateTotal() {
+    final price = double.tryParse(_priceController.text) ?? 0.0;
+    final quantity = double.tryParse(_quantityController.text) ?? 1.0;
+    final total = price * quantity;
+    if (_totalController.text != total.toString()) {
+      _totalController.text = total.toString();
     }
   }
 
   @override
   void dispose() {
-    _amountController.dispose();
+    _priceController.dispose();
+    _quantityController.dispose();
+    _totalController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
+
+  bool _isLoading = false;
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final customerId = ref.read(formCustomerIdProvider);
     if (customerId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الرجاء اختيار العميل')),
-      );
+      AppSnackbar.showWarning(context, 'الرجاء اختيار العميل');
       return;
     }
 
-    ref.read(isTransactionLoadingProvider.notifier).set(true);
+    setState(() => _isLoading = true);
     final repository = ref.read(transactionRepositoryProvider);
     final selectedTransaction = ref.read(selectedTransactionProvider);
     final selectedType = ref.read(formTypeProvider);
     final selectedDate = ref.read(formDateProvider);
 
     try {
-      final amount = double.parse(_amountController.text.trim());
-      final total = selectedType == 'Credit' ? amount : -amount;
+      final price = double.parse(_priceController.text.trim());
+      final qtyText = _quantityController.text.trim();
+      final quantity = qtyText.isEmpty ? 1.0 : double.parse(qtyText);
+      final computedTotal = price * quantity;
+      
+      final total = selectedType == 'Credit' ? computedTotal : -computedTotal;
 
       if (selectedTransaction == null) {
         final newTransaction = Transaction(
@@ -96,8 +120,8 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
           currencyId: 1, // Default currency
           transactionDate: selectedDate,
           details: _descriptionController.text.trim(),
-          price: amount,
-          quantity: 1,
+          price: price,
+          quantity: quantity,
           total: total,
         );
         final result = await repository.create(newTransaction);
@@ -107,7 +131,8 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
           customerId: customerId,
           transactionDate: selectedDate,
           details: _descriptionController.text.trim(),
-          price: amount,
+          price: price,
+          quantity: quantity,
           total: total,
         );
         final result = await repository.update(updatedTransaction);
@@ -116,21 +141,21 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
       ref.invalidate(transactionsListProvider);
       if (mounted) {
         Navigator.of(context).pop();
+        AppSnackbar.showSuccess(context, 'تم حفظ المعاملة بنجاح');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ في حفظ المعاملة: $e')),
-        );
+        AppSnackbar.showError(context, 'خطأ في حفظ المعاملة: $e');
       }
     } finally {
-      ref.read(isTransactionLoadingProvider.notifier).set(false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = ref.watch(isTransactionLoadingProvider);
     final isEdit = ref.watch(selectedTransactionProvider) != null;
     final customersAsync = ref.watch(customersListProvider);
 
@@ -142,6 +167,7 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
       title: Text(isEdit ? 'تعديل المعاملة' : 'إضافة معاملة'),
       content: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -158,7 +184,7 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
                         child: Text(customer.name),
                       );
                     }).toList(),
-                    onChanged: isLoading ? null : (val) => ref.read(formCustomerIdProvider.notifier).set(val),
+                    onChanged: _isLoading ? null : (val) => ref.read(formCustomerIdProvider.notifier).set(val),
                     validator: (val) => val == null ? 'الرجاء اختيار العميل' : null,
                   );
                 },
@@ -173,7 +199,7 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
                   DropdownMenuItem(value: 'Credit', child: Text('دائن')),
                   DropdownMenuItem(value: 'Debit', child: Text('مدين')),
                 ],
-                onChanged: isLoading ? null : (val) {
+                onChanged: _isLoading ? null : (val) {
                   if (val != null) ref.read(formTypeProvider.notifier).set(val);
                 },
               ),
@@ -181,7 +207,7 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_today),
                 label: Text('تاريخ المعاملة: ${selectedDate.toIso8601String().split('T').first}'),
-                onPressed: isLoading ? null : () async {
+                onPressed: _isLoading ? null : () async {
                   final date = await showDatePicker(
                     context: context,
                     initialDate: selectedDate,
@@ -195,25 +221,56 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
               ),
               const SizedBox(height: 16),
               AppTextField(
-                controller: _amountController,
-                labelText: 'المبلغ',
-                validator: (val) {
-                  final req = Validators.required(val);
-                  if (req != null) return req;
-                  final amount = double.tryParse(val!);
-                  if (amount == null || amount <= 0) return 'المبلغ يجب أن يكون أكبر من 0';
-                  return null;
-                },
-                readOnly: isLoading,
-                isNumber: true,
-              ),
-              const SizedBox(height: 16),
-              AppTextField(
                 controller: _descriptionController,
                 labelText: 'التفاصيل',
                 validator: Validators.required,
-                readOnly: isLoading,
+                readOnly: _isLoading,
                 maxLines: 3,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: AppTextField(
+                      controller: _priceController,
+                      labelText: 'سعر الوحدة',
+                      validator: (val) {
+                        final req = Validators.required(val);
+                        if (req != null) return req;
+                        final amount = double.tryParse(val!);
+                        if (amount == null || amount <= 0) return 'يجب أن يكون أكبر من 0';
+                        return null;
+                      },
+                      readOnly: _isLoading,
+                      isNumber: true,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 1,
+                    child: AppTextField(
+                      controller: _quantityController,
+                      labelText: 'الكمية',
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) return null;
+                        final qty = double.tryParse(val);
+                        if (qty == null || qty <= 0) return 'الكمية غير صحيحة';
+                        return null;
+                      },
+                      readOnly: _isLoading,
+                      isNumber: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _totalController,
+                labelText: 'الإجمالي (محسوب تلقائياً)',
+                readOnly: true,
+                isNumber: true,
               ),
             ],
           ),
@@ -221,13 +278,13 @@ class _TransactionFormDialogState extends ConsumerState<TransactionFormDialog> {
       ),
       actions: [
         SecondaryButton(
-          onPressed: isLoading ? null : () => Navigator.of(context).pop(),
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
           label: 'إلغاء',
         ),
         PrimaryButton(
           onPressed: _save,
           label: 'حفظ',
-          isLoading: isLoading,
+          isLoading: _isLoading,
         ),
       ],
     );

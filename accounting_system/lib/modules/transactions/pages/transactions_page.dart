@@ -7,6 +7,8 @@ import '../provider/transaction_provider.dart';
 import '../widgets/transaction_filters.dart';
 import '../widgets/transaction_table.dart';
 import 'transaction_form_dialog.dart';
+import '../../../core/services/excel/excel_service.dart';
+import '../../customers/provider/customer_provider.dart';
 
 class TransactionsPage extends ConsumerWidget {
   const TransactionsPage({super.key});
@@ -37,13 +39,30 @@ class TransactionsPage extends ConsumerWidget {
           children: [
             PageHeader(
               title: 'المعاملات',
-              actionButton: !isSmallScreen
-                  ? PrimaryButton(
+              actionButton: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final transState = ref.read(transactionsListProvider).value;
+                      final custState = ref.read(customersListProvider).value;
+                      if (transState != null && custState != null) {
+                        ExcelService.exportTransactions(transState.transactions, custState.customers);
+                      }
+                    },
+                    icon: const Icon(Icons.table_chart, color: Colors.green),
+                    label: const Text('تصدير إكسل', style: TextStyle(color: Colors.green)),
+                  ),
+                  if (!isSmallScreen) ...[
+                    const SizedBox(width: 8),
+                    PrimaryButton(
                       onPressed: () => _showAddDialog(context, ref),
                       icon: Icons.add,
                       label: 'إضافة معاملة',
-                    )
-                  : null,
+                    ),
+                  ],
+                ],
+              ),
             ),
             const TransactionFilters(),
             const SizedBox(height: 16),

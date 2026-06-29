@@ -112,9 +112,14 @@ final customerStatementProvider = FutureProvider<StatementData?>((ref) async {
     
     runningBalance += t.total; // total is already signed correctly
     
+    String desc = t.details;
+    if (t.quantity != null && t.quantity! > 1) {
+      desc += '\n(سعر الوحدة: ${t.price}، الكمية: ${t.quantity})';
+    }
+
     rows.add(StatementRowModel(
       date: t.transactionDate,
-      description: t.details,
+      description: desc,
       debit: debit,
       credit: credit,
       runningBalance: runningBalance,

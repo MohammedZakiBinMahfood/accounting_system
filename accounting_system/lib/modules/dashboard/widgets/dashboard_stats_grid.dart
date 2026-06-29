@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/widgets/loading_view.dart';
+import '../../../../core/widgets/skeleton_loader.dart';
 import '../provider/dashboard_provider.dart';
 
 class DashboardStatsGrid extends ConsumerWidget {
@@ -11,7 +11,7 @@ class DashboardStatsGrid extends ConsumerWidget {
     final statsAsync = ref.watch(dashboardStatsProvider);
 
     return statsAsync.when(
-      loading: () => const SizedBox(height: 120, child: LoadingView()),
+      loading: () => const CardSkeleton(count: 5),
       error: (e, s) => Center(child: Text('خطأ: $e')),
       data: (stats) {
         return LayoutBuilder(

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_view.dart';
-import '../../../core/widgets/loading_view.dart';
 import '../../../core/widgets/pagination_footer.dart';
+import '../../../core/widgets/app_error_widget.dart';
+import '../../../core/widgets/skeleton_loader.dart';
+import '../../../core/services/snackbar_service.dart';
 import '../models/customer.dart';
 import '../provider/customer_provider.dart';
 import '../pages/customer_form_dialog.dart';
@@ -34,11 +36,12 @@ class CustomerTable extends ConsumerWidget {
         final result = await ref.read(customerRepositoryProvider).delete(customer.id);
         if (result.isFailure) throw Exception(result.failure?.message);
         ref.invalidate(customersListProvider);
+        if (context.mounted) {
+          AppSnackbar.showSuccess(context, 'تم حذف العميل بنجاح');
+        }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('خطأ في حذف العميل: $e')),
-          );
+          AppSnackbar.showError(context, 'خطأ في حذف العميل: $e');
         }
       }
     }
@@ -84,16 +87,27 @@ class CustomerTable extends ConsumerWidget {
                     ],
                   );
                 }).toList(),
-                emptyState: const EmptyView(
+                emptyState: EmptyView(
                   title: 'لا يوجد عملاء',
-                  description: 'حاول تغيير كلمات البحث.',
-                  icon: Icon(Icons.people_outline, size: 64, color: Colors.grey),
+                  description: 'لم يتم العثور على أي عملاء مطابقة للبحث.',
+                  icon: const Icon(Icons.people_outline, size: 64, color: Colors.grey),
+                  actionButton: ElevatedButton.icon(
+                    onPressed: () {
+                      ref.read(selectedCustomerProvider.notifier).set(null);
+                      showDialog(
+                        context: context,
+                        builder: (context) => const CustomerFormDialog(),
+                      );
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة عميل جديد'),
+                  ),
                 ),
               ),
             ),
             PaginationFooter(
               currentPage: state.currentPage,
-              totalPages: state.totalPages,
+              totalItems: state.totalCount,
               rowsPerPage: state.limit,
               onPageChanged: (page) {
                 ref.read(customerCurrentPageProvider.notifier).set(page);
@@ -102,8 +116,11 @@ class CustomerTable extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const LoadingView(),
-      error: (error, stack) => Center(child: Text('Error: $error')),
+      loading: () => const TableSkeleton(rows: 6, columns: 4),
+      error: (error, stack) => AppErrorWidget(
+        message: error.toString(),
+        onRetry: () => ref.invalidate(customersListProvider),
+      ),
     );
   }
 }

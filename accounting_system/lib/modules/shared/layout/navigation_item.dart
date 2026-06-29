@@ -17,5 +17,7 @@ const List<NavigationItem> appNavigationItems = [
   NavigationItem(title: 'العملاء', icon: Icons.people_outline, route: '/customers'),
   NavigationItem(title: 'المعاملات', icon: Icons.receipt_long_outlined, route: '/transactions'),
   NavigationItem(title: 'التقارير', icon: Icons.bar_chart_outlined, route: '/reports'),
+  NavigationItem(title: 'النسخ الاحتياطي', icon: Icons.cloud_sync_outlined, route: '/backup'),
+  NavigationItem(title: 'سجلات النظام', icon: Icons.history_outlined, route: '/audit'),
   NavigationItem(title: 'الإعدادات', icon: Icons.settings_outlined, route: '/settings'),
 ];

@@ -24,14 +24,25 @@ class EmptyView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
-              icon!,
-              const SizedBox(height: 24),
-            ],
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+                shape: BoxShape.circle,
+              ),
+              child: icon ??
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 64,
+                    color: theme.colorScheme.primary.withOpacity(0.6),
+                  ),
+            ),
+            const SizedBox(height: 24),
             Text(
               title,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,
             ),
@@ -46,7 +57,7 @@ class EmptyView extends StatelessWidget {
               ),
             ],
             if (actionButton != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               actionButton!,
             ],
           ],

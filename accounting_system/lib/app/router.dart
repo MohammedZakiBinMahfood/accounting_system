@@ -10,6 +10,8 @@ import '../modules/auth/provider/auth_provider.dart';
 import '../modules/transactions/pages/transactions_page.dart';
 
 import '../modules/reports/pages/customer_statement_page.dart';
+import '../modules/audit/pages/audit_logs_page.dart';
+import '../modules/backup/pages/backup_restore_page.dart';
 import '../modules/settings/pages/company_settings_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -56,6 +58,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/reports',
             builder: (context, state) => const CustomerStatementPage(),
+          ),
+          GoRoute(
+            path: '/audit',
+            builder: (context, state) => const AuditLogsPage(),
+          ),
+          GoRoute(
+            path: '/backup',
+            builder: (context, state) => const BackupRestorePage(),
           ),
           GoRoute(
             path: '/settings',

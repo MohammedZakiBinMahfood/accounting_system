@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
-class PrimaryButton extends StatelessWidget {
-  final VoidCallback? onPressed;
+class PrimaryButton extends StatefulWidget {
+  final FutureOr<void> Function()? onPressed;
   final String label;
   final IconData? icon;
   final bool isLoading;
@@ -15,8 +16,30 @@ class PrimaryButton extends StatelessWidget {
   });
 
   @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _isInternalLoading = false;
+
+  void _handlePress() async {
+    if (widget.onPressed == null) return;
+    
+    setState(() => _isInternalLoading = true);
+    try {
+      await widget.onPressed!();
+    } finally {
+      if (mounted) {
+        setState(() => _isInternalLoading = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final content = isLoading
+    final loading = widget.isLoading || _isInternalLoading;
+
+    final content = loading
         ? const SizedBox(
             width: 20,
             height: 20,
@@ -25,17 +48,17 @@ class PrimaryButton extends StatelessWidget {
               color: Colors.white,
             ),
           )
-        : Text(label);
+        : Text(widget.label);
 
-    if (icon != null && !isLoading) {
+    if (widget.icon != null && !loading) {
       return ElevatedButton.icon(
-        onPressed: isLoading ? null : onPressed,
-        icon: Icon(icon),
+        onPressed: (loading || widget.onPressed == null) ? null : _handlePress,
+        icon: Icon(widget.icon),
         label: content,
       );
     }
     return ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
+      onPressed: (loading || widget.onPressed == null) ? null : _handlePress,
       child: content,
     );
   }

@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/repositories/repository.dart';
 import '../../../../core/services/base_repository.dart';
 import '../../../../core/services/result.dart';
+import '../../../../core/services/audit_logger.dart';
 import '../models/customer.dart';
 
 class CustomerRepository extends BaseRepository implements Repository<Customer, int> {
@@ -29,22 +30,53 @@ class CustomerRepository extends BaseRepository implements Repository<Customer, 
   Future<Result<Customer>> create(Customer item) async {
     return execute(() async {
       final response = await _client.from('customers').insert(item.toInsertPayload()).select().single();
-      return Customer.fromMap(response);
+      final created = Customer.fromMap(response);
+      
+      AuditLogger.log(
+        action: 'CREATE',
+        entity: 'Customer',
+        entityId: created.id.toString(),
+        description: 'إضافة عميل جديد: ${created.name}',
+        newData: response,
+      );
+      
+      return created;
     });
   }
 
   @override
   Future<Result<Customer>> update(Customer item) async {
     return execute(() async {
+      final oldResponse = await _client.from('customers').select().eq('id', item.id).single();
       final response = await _client.from('customers').update(item.toUpdatePayload()).eq('id', item.id).select().single();
-      return Customer.fromMap(response);
+      final updated = Customer.fromMap(response);
+
+      AuditLogger.log(
+        action: 'UPDATE',
+        entity: 'Customer',
+        entityId: updated.id.toString(),
+        description: 'تعديل بيانات العميل: ${updated.name}',
+        oldData: oldResponse,
+        newData: response,
+      );
+
+      return updated;
     });
   }
 
   @override
   Future<Result<void>> delete(int id) async {
     return execute(() async {
+      final oldResponse = await _client.from('customers').select().eq('id', id).single();
       await _client.from('customers').delete().eq('id', id);
+
+      AuditLogger.log(
+        action: 'DELETE',
+        entity: 'Customer',
+        entityId: id.toString(),
+        description: 'حذف العميل: ${oldResponse['name']}',
+        oldData: oldResponse,
+      );
     });
   }
 

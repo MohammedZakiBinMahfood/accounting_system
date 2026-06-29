@@ -16,6 +16,8 @@ class TransactionFilters extends ConsumerWidget {
         SizedBox(
           width: 300,
           child: SearchField(
+            initialValue: ref.watch(transactionSearchQueryProvider),
+            isLoading: ref.watch(transactionsListProvider).isLoading,
             hintText: 'البحث في المعاملات...',
             onChanged: (query) {
               ref.read(transactionCurrentPageProvider.notifier).set(1);

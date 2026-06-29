@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class PaginationFooter extends StatelessWidget {
   final int currentPage;
-  final int totalPages;
+  final int totalItems;
   final int rowsPerPage;
   final ValueChanged<int>? onPageChanged;
   final ValueChanged<int>? onRowsPerPageChanged;
@@ -11,7 +11,7 @@ class PaginationFooter extends StatelessWidget {
   const PaginationFooter({
     super.key,
     required this.currentPage,
-    required this.totalPages,
+    required this.totalItems,
     required this.rowsPerPage,
     this.onPageChanged,
     this.onRowsPerPageChanged,
@@ -21,6 +21,10 @@ class PaginationFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final totalPages = (totalItems / rowsPerPage).ceil();
+    final startItem = totalItems == 0 ? 0 : ((currentPage - 1) * rowsPerPage) + 1;
+    final endItem = (currentPage * rowsPerPage) > totalItems ? totalItems : (currentPage * rowsPerPage);
+
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Wrap(
@@ -31,7 +35,7 @@ class PaginationFooter extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Rows per page:', style: theme.textTheme.bodyMedium),
+              Text('عدد الصفوف:', style: theme.textTheme.bodyMedium),
               const SizedBox(width: 8),
               DropdownButton<int>(
                 value: rowsPerPage,
@@ -53,16 +57,19 @@ class PaginationFooter extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Page $currentPage of $totalPages', style: theme.textTheme.bodyMedium),
+              Text(
+                'عرض $startItem - $endItem من إجمالي $totalItems',
+                style: theme.textTheme.bodyMedium,
+              ),
               const SizedBox(width: 16),
               IconButton(
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Icons.chevron_right), // RTL: right goes previous
                 onPressed: (currentPage > 1 && onPageChanged != null)
                     ? () => onPageChanged!(currentPage - 1)
                     : null,
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Icons.chevron_left), // RTL: left goes next
                 onPressed: (currentPage < totalPages && onPageChanged != null)
                     ? () => onPageChanged!(currentPage + 1)
                     : null,

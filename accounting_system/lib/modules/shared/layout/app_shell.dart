@@ -26,7 +26,7 @@ class AppShell extends StatelessWidget {
                   padding: const EdgeInsets.all(16.0),
                   alignment: Alignment.center,
                   child: Text(
-                    '© ${DateTime.now().year} ERP System. All rights reserved.',
+                    '© ${DateTime.now().year} نظام إدارة العملاء. جميع الحقوق محفوظة.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
